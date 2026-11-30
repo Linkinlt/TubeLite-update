@@ -1,0 +1,89 @@
+# Tự build TubeLite khi NewPipe có bản lõi mới (mỗi đêm kiểm tra), rồi đăng TubeLite.apk + version.json ở repo này.
+# Máy người dùng mở TubeLite thấy build mới -> hiện bảng "Có bản TubeLite mới" để cập nhật.
+# Bấm tay: Actions -> tubelite-auto -> Run workflow (đánh dấu force để build lại dù lõi chưa đổi).
+name: tubelite-auto
+on:
+  schedule:
+    - cron: '47 20 * * *'   # 03:47 sáng giờ Việt Nam
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build lại dù NewPipe chưa có bản mới'
+        type: boolean
+        default: false
+      notes:
+        description: 'Ghi chú hiện cho người dùng (để trống = tự ghi)'
+        type: string
+        default: ''
+  push:
+    paths: ['.github/workflows/tubelite-auto.yml']
+permissions:
+  contents: write
+concurrency:
+  group: tubelite-auto
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Chọn bản lõi NewPipe
+        id: ver
+        run: |
+          LATEST=$(curl -fsSL https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/gradle/libs.versions.toml | sed -nE 's/^teamnewpipe-newpipe-extractor\s*=\s*"([^"]+)".*/\1/p' | head -1)
+          CUR=$(python3 -c "import json;print(json.load(open('version.json')).get('extractor',''))")
+          B=$(python3 -c "import json;print(json.load(open('version.json')).get('build',0))")
+          echo "latest=$LATEST cur=$CUR build=$B"
+          SKIP=false
+          [ -z "$LATEST" ] && SKIP=true
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$LATEST" = "$CUR" ]; then SKIP=true; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "true" ] && [ "$LATEST" = "$CUR" ]; then SKIP=true; fi
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+          echo "next=$((B+1))" >> $GITHUB_OUTPUT
+          echo "skip=$SKIP" >> $GITHUB_OUTPUT
+      - name: Build TubeLite
+        if: steps.ver.outputs.skip != 'true'
+        id: build
+        run: |
+          git clone -q --depth 1 https://github.com/Linkinlt/TubeLite.git src
+          cd src
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          F=app/src/main/java/com/linkinlt/tubelite/YoutubeHttpDataSource.java
+          cp $F /tmp/ds.bak
+          # Lấy YoutubeHttpDataSource mới nhất của NewPipe (giống tools/update_core.ps1)
+          if curl -fsSL https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/app/src/main/java/org/schabi/newpipe/player/datasource/YoutubeHttpDataSource.java -o /tmp/ds.java; then
+            sed -i -e 's/package org\.schabi\.newpipe\.player\.datasource;/package com.linkinlt.tubelite;/' -e 's/import org\.schabi\.newpipe\.DownloaderImpl;/import com.linkinlt.tubelite.DownloaderImpl;/' /tmp/ds.java
+            grep -q 'package com.linkinlt.tubelite;' /tmp/ds.java && cp /tmp/ds.java $F
+          fi
+          USED="${{ steps.ver.outputs.latest }}"
+          if ! ./gradlew --no-daemon -q assembleRelease -PextractorVersion=$USED -PappVersionCode=${{ steps.ver.outputs.next }}; then
+            echo "Lõi mới nhất build lỗi -> thử bản cố định trong gradle.properties"
+            cp /tmp/ds.bak $F
+            USED=$(sed -nE 's/^extractorVersion=(.*)/\1/p' gradle.properties)
+            ./gradlew --no-daemon -q assembleRelease -PextractorVersion=$USED -PappVersionCode=${{ steps.ver.outputs.next }}
+          fi
+          echo "used=$USED" >> $GITHUB_OUTPUT
+      - name: Đăng bản mới
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          cp src/app/build/outputs/apk/release/app-release.apk TubeLite.apk
+          ls -la TubeLite.apk
+          N="${{ steps.ver.outputs.next }}"
+          NOTES="${{ inputs.notes }}"
+          [ -z "$NOTES" ] && NOTES="Cập nhật lõi YouTube mới nhất (NewPipe ${{ steps.build.outputs.used }}) - sửa lỗi không xem được video"
+          python3 - "$N" "$NOTES" "${{ steps.build.outputs.used }}" <<'PY'
+          import json, sys
+          n, notes, ext = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          json.dump({"build": n, "name": f"1.0.{n}", "notes": notes, "extractor": ext}, open("version.json", "w"), ensure_ascii=False)
+          PY
+          cat version.json
+          rm -rf src
+          git config user.name "tubelite bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add TubeLite.apk version.json
+          git commit -m "TubeLite build $N (tu build, NewPipe ${{ steps.build.outputs.used }})"
+          git pull --rebase -q || true
+          git push

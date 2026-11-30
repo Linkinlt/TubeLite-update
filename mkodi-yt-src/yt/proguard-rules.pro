@@ -1,0 +1,21 @@
+# Lớp mkodi gọi vào (qua reflection) - giữ nguyên tên
+-keep class mkodiyt.Bridge { public static *; }
+# Giữ tên để thông báo lỗi đọc được
+-dontobfuscate
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
+-keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-dontwarn org.mozilla.javascript.**
+-keep class javax.script.** { *; }
+-dontwarn javax.script.**
+-keep class jdk.dynalink.** { *; }
+-dontwarn jdk.dynalink.**
+-dontwarn org.jsoup.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.checkerframework.**
+-dontwarn java.beans.**
+-keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
+-dontwarn **

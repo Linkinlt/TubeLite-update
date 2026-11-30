@@ -1,0 +1,79 @@
+# Tự build "gói YouTube" cho mkodi (phần Âm nhạc) bằng NewPipeExtractor mới nhất.
+# Chạy mỗi ngày + khi sửa mkodi-yt-src + bấm tay (Actions -> mkodi-yt -> Run workflow).
+# Kết quả: mkodi-yt/yt.apk + mkodi-yt/version.json. mkodi trên máy người dùng tự tải bản mới, không phải cập nhật mkodi.
+name: mkodi-yt
+on:
+  schedule:
+    - cron: '17 20 * * *'   # 03:17 sáng giờ Việt Nam
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build lại dù NewPipe chưa có bản mới'
+        type: boolean
+        default: false
+  push:
+    paths: ['mkodi-yt-src/**', '.github/workflows/mkodi-yt.yml']
+permissions:
+  contents: write
+concurrency:
+  group: mkodi-yt
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Chọn bản NewPipeExtractor
+        id: ver
+        run: |
+          LATEST=$(curl -fsSL https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/gradle/libs.versions.toml | sed -nE 's/^teamnewpipe-newpipe-extractor\s*=\s*"([^"]+)".*/\1/p' | head -1)
+          [ -z "$LATEST" ] && LATEST=$(sed -nE 's/^extractorVersion=(.*)/\1/p' mkodi-yt-src/gradle.properties)
+          CUR=$(python3 -c "import json;print(json.load(open('mkodi-yt/version.json')).get('extractor',''))" 2>/dev/null || echo "")
+          V=$(python3 -c "import json;print(json.load(open('mkodi-yt/version.json')).get('v',0))" 2>/dev/null || echo 0)
+          echo "latest=$LATEST cur=$CUR v=$V"
+          SKIP=false
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$LATEST" = "$CUR" ]; then SKIP=true; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" != "true" ] && [ "$LATEST" = "$CUR" ]; then SKIP=true; fi
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+          echo "next=$((V+1))" >> $GITHUB_OUTPUT
+          echo "skip=$SKIP" >> $GITHUB_OUTPUT
+      - name: Build gói
+        if: steps.ver.outputs.skip != 'true'
+        id: build
+        working-directory: mkodi-yt-src
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          build() {
+            sed -i -E "s/static final String EXTRACTOR = \".*\";/static final String EXTRACTOR = \"$1\";/" yt/src/main/java/mkodiyt/BuildInfo.java
+            ./gradlew --no-daemon -q :yt:assembleRelease -PextractorVersion=$1 -PpluginVersion=${{ steps.ver.outputs.next }}
+          }
+          USED="${{ steps.ver.outputs.latest }}"
+          if ! build "$USED"; then
+            echo "Bản mới nhất build lỗi -> thử bản cố định trong gradle.properties"
+            USED=$(sed -nE 's/^extractorVersion=(.*)/\1/p' gradle.properties)
+            build "$USED"
+          fi
+          echo "used=$USED" >> $GITHUB_OUTPUT
+      - name: Kiểm tra + đăng
+        if: steps.ver.outputs.skip != 'true'
+        run: |
+          APK=mkodi-yt-src/yt/build/outputs/apk/release/yt-release.apk
+          ls -la $APK
+          unzip -l $APK | grep -E "classes[0-9]*\.dex"
+          # Phải có lớp mkodiyt.Bridge trong file
+          for d in $(unzip -Z1 $APK | grep -E '^classes[0-9]*\.dex$'); do unzip -p $APK $d | grep -c "Lmkodiyt/Bridge;" || true; done | awk '{s+=$1} END {if (s==0) {print "THIẾU mkodiyt.Bridge"; exit 1}}'
+          cp $APK mkodi-yt/yt.apk
+          SHA=$(sha256sum mkodi-yt/yt.apk | cut -d' ' -f1)
+          SIZE=$(stat -c %s mkodi-yt/yt.apk)
+          cat > mkodi-yt/version.json <<JSON
+          {"v": ${{ steps.ver.outputs.next }}, "api": 1, "extractor": "${{ steps.build.outputs.used }}", "sha256": "$SHA", "size": $SIZE, "url": "https://raw.githubusercontent.com/Linkinlt/TubeLite-update/main/mkodi-yt/yt.apk", "built": "$(date -u +%Y-%m-%dT%H:%MZ)"}
+          JSON
+          cat mkodi-yt/version.json
+          git config user.name "mkodi-yt bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add mkodi-yt/yt.apk mkodi-yt/version.json
+          git commit -m "Goi YouTube cho mkodi: ban ${{ steps.ver.outputs.next }} (NewPipeExtractor ${{ steps.build.outputs.used }})"
+          git pull --rebase -q || true
+          git push

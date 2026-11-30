@@ -75,5 +75,6 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add mkodi-yt/yt.apk mkodi-yt/version.json
           git commit -m "Goi YouTube cho mkodi: ban ${{ steps.ver.outputs.next }} (NewPipeExtractor ${{ steps.build.outputs.used }})"
+          git stash -q || true
           git pull --rebase -q || true
           git push

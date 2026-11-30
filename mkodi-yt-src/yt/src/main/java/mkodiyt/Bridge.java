@@ -78,6 +78,17 @@ public final class Bridge {
         return API;
     }
 
+    /** Thử nhanh trên máy: dalvikvm -cp yt.apk mkodiyt.Bridge search "son tung" */
+    public static void main(String[] args) throws Exception {
+        final String method = args.length > 0 ? args[0] : "ping";
+        final String arg = args.length > 1 ? args[1] : "";
+        final JSONObject a = new JSONObject();
+        if (method.equals("stream") || method.equals("channel")) a.put("url", arg);
+        else a.put("query", arg);
+        final String out = call(method, a.toString());
+        System.out.println(out.length() > 1500 ? out.substring(0, 1500) + "..." : out);
+    }
+
     public static String call(String method, String argsJson) throws Exception {
         final JSONObject a = new JSONObject(argsJson == null || argsJson.isEmpty() ? "{}" : argsJson);
         if ("ping".equals(method)) {

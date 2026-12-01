@@ -1,1 +1,1 @@
-{"build": 12, "name": "1.0.12", "notes": "Cập nhật lõi YouTube mới nhất (NewPipe v0.27.1) - sửa lỗi không xem được video", "extractor": "v0.27.1"}
+{"build": 13, "name": "1.0.13", "notes": "Dùng được trên máy cảm ứng (chạm để hiện/ẩn, chạm 2 lần để tua 10 giây, vuốt lên để xem danh sách); thêm thẻ video của kênh đang xem", "extractor": "v0.27.1"}

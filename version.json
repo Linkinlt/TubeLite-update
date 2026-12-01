@@ -1,1 +1,1 @@
-{"build": 14, "name": "1.0.14", "notes": "Danh sách video trong trình phát thành 2 hàng: video liên quan + video của kênh, thẻ gọn dễ kéo, không bị cắt ảnh", "extractor": "v0.27.1"}
+{"build": 15, "name": "1.0.15", "notes": "Nghe nền: thoát ra màn hình chính vẫn nghe, điều khiển ở thanh thông báo (Trước / Dừng / Tiếp / Đóng), nút tai nghe; thêm Hẹn giờ tắt", "extractor": "v0.27.1"}

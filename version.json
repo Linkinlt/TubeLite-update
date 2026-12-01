@@ -1,1 +1,1 @@
-{"build": 13, "name": "1.0.13", "notes": "Dùng được trên máy cảm ứng (chạm để hiện/ẩn, chạm 2 lần để tua 10 giây, vuốt lên để xem danh sách); thêm thẻ video của kênh đang xem", "extractor": "v0.27.1"}
+{"build": 14, "name": "1.0.14", "notes": "Danh sách video trong trình phát thành 2 hàng: video liên quan + video của kênh, thẻ gọn dễ kéo, không bị cắt ảnh", "extractor": "v0.27.1"}

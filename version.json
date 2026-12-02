@@ -1,1 +1,1 @@
-{"build": 16, "name": "1.0.16", "notes": "Nghe nền luôn bật (không cần bấm nút); mở lại app quay về đúng video đang nghe", "extractor": "v0.27.1"}
+{"build": 17, "name": "1.0.17", "notes": "Trang chủ có nút đang phát và thanh Phát/Tạm dừng/Dừng; bấm Back khi đang xem thì về trang chủ vẫn nghe tiếp", "extractor": "v0.27.1"}

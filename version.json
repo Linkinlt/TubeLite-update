@@ -1,1 +1,1 @@
-{"build": 18, "name": "1.0.18", "notes": "Đổi tên MTube; thanh đang phát có đủ nút Trước / Phát-Tạm dừng / Tiếp / Dừng", "extractor": "v0.27.1"}
+{"build": 19, "name": "1.0.19", "notes": "Sửa lỗi Không phát được video này - BAD_HTTP_STATUS: tự lấy lại link và phát tiếp đúng chỗ", "extractor": "v0.27.1"}

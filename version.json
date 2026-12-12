@@ -1,1 +1,1 @@
-{"build": 21, "name": "1.0.21", "notes": "Sửa tiếp lỗi BAD_HTTP_STATUS trên TV: tự thử đường mạng IPv4 và nhớ lại cho lần sau", "extractor": "v0.27.1"}
+{"build": 22, "name": "1.0.22", "notes": "Gỡ thay đổi của bản 21, quay về cách phát của bản 20 cho ổn định", "extractor": "v0.27.1"}

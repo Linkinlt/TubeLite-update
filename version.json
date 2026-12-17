@@ -1,1 +1,1 @@
-{"build": 25, "name": "1.0.25", "notes": "Bài nào không phát được thì báo không khả dụng và tự chuyển bài tiếp", "extractor": "v0.27.0"}
+{"build": 26, "name": "1.0.26", "notes": "Cập nhật lõi YouTube mới nhất (NewPipe v0.27.0) - sửa lỗi không xem được video", "extractor": "v0.27.0"}
